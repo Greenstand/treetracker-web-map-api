@@ -1,3 +1,10 @@
+## [1.17.1](https://github.com/Greenstand/treetracker-web-map-api/compare/v1.17.0...v1.17.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **routes:** answer only the public fields of entities and trees ([8193a76](https://github.com/Greenstand/treetracker-web-map-api/commit/8193a7698b0cc16219321aaf25d50fbf550aab11))
+
 # [1.17.0](https://github.com/Greenstand/treetracker-web-map/compare/v1.16.1...v1.17.0) (2022-11-09)
 
 
