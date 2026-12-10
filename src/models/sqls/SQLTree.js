@@ -1,3 +1,16 @@
+const { TREE_COLUMNS } = require("../../publicFields");
+
+// The public columns of a tree, the first letter of the family name, and the
+// joined public fields (publicFields.js).
+const SELECT_LIST = [
+  ...TREE_COLUMNS.map((column) => `trees.${column}`),
+  "tree_species.name AS species_name",
+  "planter.first_name AS first_name",
+  "LEFT(planter.last_name, 1) AS last_name",
+  "planter.image_url AS user_image_url",
+  "token.id::text AS token_uuid",
+  "wallet.name AS wallet",
+].join(",\n          ");
 
 class SQLTree {
 
@@ -21,12 +34,7 @@ class SQLTree {
     const query = {
       text: `
         SELECT
-          trees.*,
-          tree_species.name AS species_name,
-          planter.first_name AS first_name, planter.last_name as last_name,
-          planter.image_url AS user_image_url,
-          token.id::text AS token_uuid,
-          wallet.name as wallet
+          ${SELECT_LIST}
         FROM
           trees
         INNER JOIN planter
@@ -72,12 +80,7 @@ class SQLTree {
     const query = {
       text: `
         SELECT
-          trees.*,
-          tree_species.name AS species_name,
-          planter.first_name AS first_name, planter.last_name as last_name,
-          planter.image_url AS user_image_url,
-          token.id::text AS token_uuid,
-          wallet.name as wallet
+          ${SELECT_LIST}
         FROM
           trees
         INNER JOIN planter

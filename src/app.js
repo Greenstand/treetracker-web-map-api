@@ -6,6 +6,7 @@ const Sentry = require('@sentry/node');
 const Map = require('./models/Map');
 const Tree = require("./models/Tree");
 const helper = require("./routeUtils");
+const { publicTree } = require("./publicFields");
 
 Sentry.init({ dsn: null });
 const cache = expressLru({
@@ -28,7 +29,7 @@ const allowCrossDomain = (req, res, next) => {
   next();
 }
 
-if (process.env.NODE_ENV == 'dev') {
+if (process.env.NODE_ENV === 'dev') {
   console.log('disable cors');
   app.use(allowCrossDomain);
 }
@@ -76,14 +77,16 @@ app.get("/tree", async function (req, res) {
     } else {
       console.warn("tree_id did not match any record", treeId);
       res.status(400).json({ message: "tree_id did not match any record" });
+      return;
     }
-    delete treeDetail.planter_identifier;
 
-    res.status(200).json(treeDetail);
+    res.status(200).json(publicTree(treeDetail));
 
   } catch (error) {
     console.log(error)
-    res.status(500).json({ message: "something wrong:" + error });
+    // The details stay in the server log: an answer never carries the text
+    // of an internal error.
+    res.status(500).json({ message: "something wrong" });
   }
 });
 
