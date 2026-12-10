@@ -1,3 +1,10 @@
+## [1.17.2](https://github.com/Greenstand/treetracker-web-map-api/compare/v1.17.1...v1.17.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **routes:** bind the request values of /trees and /tree ([b099f9f](https://github.com/Greenstand/treetracker-web-map-api/commit/b099f9fc23d1dcae16f26419fd83b1d212d51af9))
+
 ## [1.17.1](https://github.com/Greenstand/treetracker-web-map-api/compare/v1.17.0...v1.17.1) (2026-12-10)
 
 
