@@ -2,6 +2,7 @@
  * Search DB by trees table directly, like in the high zoom level, show trees
  * on the map;
  */
+const SqlValues = require("./SqlValues");
 
 
 
@@ -14,11 +15,6 @@ class SQLCase2{
 
   addTreeNameFilter(tree_name){
     this.tree_name = tree_name;
-  }
-
-
-  addUUIDFilter(uuid){
-    this.uuid = uuid;
   }
 
 
@@ -46,18 +42,16 @@ class SQLCase2{
     this.mapName = mapName;
   }
 
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.treeid){
-      result += 'AND trees.id = ' + this.treeid + ' \n';
+      result += 'AND trees.id = ' + values.add(this.treeid) + ' \n';
     }
     if(this.tree_name){
-      result += "AND trees.name = '" + this.tree_name + "' \n";
-    }
-    if(this.uuid){
-      result += 'AND trees.uuid = ' + this.uuid + ' \n';
+      result += "AND trees.name = " + values.add(this.tree_name) + " \n";
     }
     if(this.mapName){
+      const mapName = values.add(this.mapName);
       result += `
         AND trees.id IN(
           select distinct * from ( 
@@ -66,7 +60,7 @@ class SQLCase2{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -77,7 +71,7 @@ class SQLCase2{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -87,10 +81,10 @@ class SQLCase2{
       `;
     }
     if(this.userId){
-      result += "AND trees.planter_id = " + this.userId + " \n";
+      result += "AND trees.planter_id = " + values.add(this.userId) + " \n";
     }
     if(this.wallet) {
-      result += "AND wallet.wallet.name = '" + this.wallet + "'"
+      result += "AND wallet.wallet.name = " + values.add(this.wallet) + " ";
     }
     return result;
   }
@@ -99,21 +93,21 @@ class SQLCase2{
     this.bounds = bounds;
   }
 
-  getBoundingBoxQuery(){
+  getBoundingBoxQuery(values){
     let result = "";
     if (this.bounds) {
-      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + this.bounds + ', 4326) ';
+      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + values.addBounds(this.bounds) + ', 4326) ';
     }
     return result;
   }
 
-  getJoinCriteria(){
+  getJoinCriteria(values){
     let result = "";
     if(this.flavor){
-      result += "AND tree_attributes.key = 'app_flavor' AND tree_attributes.value = '" + this.flavor + "'";
+      result += "AND tree_attributes.key = 'app_flavor' AND tree_attributes.value = " + values.add(this.flavor) + " ";
     }
     if(this.token){
-      result += "INNER JOIN certificates ON trees.certificate_id = certificates.id AND certificates.token = '" + this.token + "'";
+      result += "INNER JOIN certificates ON trees.certificate_id = certificates.id AND certificates.token = " + values.add(this.token) + " ";
     }
     return result;
   }
@@ -131,7 +125,8 @@ class SQLCase2{
   }
 
   getQuery(){
-    let sql = `
+    const values = new SqlValues();
+    const sql = `
       /* sql case2 */
       SELECT /* DISTINCT ON(trees.id) */
       'point' AS type,
@@ -139,16 +134,16 @@ class SQLCase2{
       FROM trees 
       ${this.getJoin()}
       WHERE active = true 
-      ${this.getBoundingBoxQuery()}
-      ${this.getFilter()}
-      ${this.getJoinCriteria()}
+      ${this.getBoundingBoxQuery(values)}
+      ${this.getFilter(values)}
+      ${this.getJoinCriteria(values)}
     ` 
     ;
     console.log(sql);
 
     const query = {
       text: sql,
-      values: [],
+      values: values.values,
     };
     return query;
   }

@@ -44,7 +44,7 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           text: expect.stringMatching(/case2.*estimated_geometric_location && ST_MakeEnvelope/is),
-          values: [],
+          values: ["37.93124715513169", "-3.2148087439778705", "36.74472371763169", "-3.494479867143523"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -66,7 +66,7 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           text: expect.stringMatching(/case4.*location && ST_MakeEnvelope/is),
-          values: [],
+          values: ["37.93124715513169", "-3.2148087439778705", "36.74472371763169", "-3.494479867143523"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -92,12 +92,12 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(queryCount).toBeCalledWith({
           text: expect.stringMatching(/count/i),
-          values: []
+          values: [1],
         });
         expect(result).toMatchObject({
           //case 3
-          text: expect.stringMatching(/case3.*AND trees.planter_id =/is),
-          values: [0.05],
+          text: expect.stringMatching(/case3.*AND trees.planter_id = \$2/is),
+          values: [0.05, 1],
         });
 
         result = await map.getZoomTargetQuery();
@@ -122,12 +122,12 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(queryCount).toBeCalledWith({
           text: expect.stringMatching(/count/i),
-          values: []
+          values: [12],
         });
         expect(result).toMatchObject({
           //should call the new query with `join` to the tree, 
-          text: expect.stringMatching(/case1.*join trees on.*and planter_id =/is),
-          values: [9],
+          text: expect.stringMatching(/case1.*join trees on.*and planter_id = \$2/is),
+          values: [9, 12],
         });
 
         result = await map.getZoomTargetQuery();
@@ -180,7 +180,7 @@ describe("Map", () => {
         expect(result).toMatchObject({
           //should call case3 with planter filter and bounds filter
           text: expect.stringMatching(/case3.*estimated_geometric_location && ST_MakeEnvelope.*AND trees.planter_id =/is),
-          values: [0.03],
+          values: [0.03, "37.93124715513169", "-3.2148087439778705", "36.74472371763169", "-3.494479867143523", 1],
         });
 
         result = await map.getZoomTargetQuery();
@@ -204,7 +204,7 @@ describe("Map", () => {
         expect(result).toMatchObject({
           //should call case2 with planter filter and bounds filter
           text: expect.stringMatching(/case2.*estimated_geometric_location && ST_MakeEnvelope.*AND trees.planter_id =/is),
-          values: [],
+          values: ["37.93124715513169", "-3.2148087439778705", "36.74472371763169", "-3.494479867143523", 1],
         });
 
         result = await map.getZoomTargetQuery();
@@ -224,8 +224,8 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           //should call the new query with `join` to the tree, 
-          text: expect.stringMatching(/case2.*AND trees.id =/is),
-          values: [],
+          text: expect.stringMatching(/case2.*AND trees.id = \$1/is),
+          values: [12],
         });
         result = await map.getZoomTargetQuery();
         expect(result).toBeUndefined();
@@ -235,6 +235,11 @@ describe("Map", () => {
     describe("Wallet map cases", () => {
 
       it("{wallet:'fortest', clusterRadius:0.05, zoom_level:10}, SQL should be case 3", async () => {
+        const queryCount = jest.fn()
+          .mockResolvedValue({
+            rows: [{count:10}],
+          });
+        query.mockImplementationOnce(queryCount);
         const map =new Map();
         await map.init({
           clusterRadius: 0.05,
@@ -244,8 +249,8 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           //should call the new query with `join` to the tree, 
-          text: expect.stringMatching(/case3.*AND entity.wallet =/is),
-          values: [0.05],
+          text: expect.stringMatching(/case3.*AND wallet.wallet.name = \$2/is),
+          values: [0.05, "fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -253,6 +258,11 @@ describe("Map", () => {
       });
 
       it("{wallet:'fortest', clusterRadius:0.003, zoom_level:17}, SQL should be case 3", async () => {
+        const queryCount = jest.fn()
+          .mockResolvedValue({
+            rows: [{count:10}],
+          });
+        query.mockImplementationOnce(queryCount);
         const map =new Map();
         await map.init({
           clusterRadius: 0.05,
@@ -261,8 +271,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case2.*AND entity.wallet =/is),
-          values: [],
+          text: expect.stringMatching(/case2.*AND wallet.wallet.name = \$1/is),
+          values: ["fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -282,8 +292,8 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           //should call the new query with `join` to the tree, 
-          text: expect.stringMatching(/case3.*INNER JOIN certificates/is),
-          values: [0.05],
+          text: expect.stringMatching(/case3.*INNER JOIN certificates.*certificates.token = \$2/is),
+          values: [0.05, "fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -299,8 +309,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case2.*INNER JOIN certificates/is),
-          values: [],
+          text: expect.stringMatching(/case2.*INNER JOIN certificates.*certificates.token = \$1/is),
+          values: ["fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -320,8 +330,8 @@ describe("Map", () => {
         let result = await map.getQuery();
         expect(result).toMatchObject({
           //should call the new query with `join` to the tree, 
-          text: expect.stringMatching(/case3.*inner join tree_attributes.*and tree_attributes.key =/is),
-          values: [0.05],
+          text: expect.stringMatching(/case3.*inner join tree_attributes.*and tree_attributes.key = 'app_flavor' and tree_attributes.value = \$2/is),
+          values: [0.05, "fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -337,8 +347,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case2.*inner join tree_attributes.*and tree_attributes.key =/is),
-          values: [],
+          text: expect.stringMatching(/case2.*inner join tree_attributes.*and tree_attributes.key = 'app_flavor' and tree_attributes.value = \$1/is),
+          values: ["fortest"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -362,14 +372,14 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name =/is),
-          values: [3],
+          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name = \$2/is),
+          values: [3, "freetown"],
         });
 
         result = await map.getZoomTargetQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case6.*tree_region.tree_id in.*map_name =/is),
-          values: [3, 3+2],
+          text: expect.stringMatching(/case6.*tree_region.tree_id in.*map_name = \$3/is),
+          values: [3, 3+2, "freetown"],
         });
       });
 
@@ -387,8 +397,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name =/is),
-          values: [10],
+          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name = \$2/is),
+          values: [10, "freetown"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -410,8 +420,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name =/is),
-          values: [14],
+          text: expect.stringMatching(/case1.*tree_region.tree_id in.*map_name = \$2/is),
+          values: [14, "freetown", "-13.093788230138243", "8.435735998833929", "-13.242103659825743", "8.401094395636814"],
         });
 
         result = await map.getZoomTargetQuery();
@@ -433,8 +443,8 @@ describe("Map", () => {
         });
         let result = await map.getQuery();
         expect(result).toMatchObject({
-          text: expect.stringMatching(/case2.*location && ST_MakeEnvelope.*trees.id in.*map_name =/is),
-          values: [],
+          text: expect.stringMatching(/case2.*location && ST_MakeEnvelope.*trees.id in.*map_name = \$5/is),
+          values: ["-13.093788230138243", "8.435735998833929", "-13.242103659825743", "8.401094395636814", "freetown"],
         });
 
         result = await map.getZoomTargetQuery();

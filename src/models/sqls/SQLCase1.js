@@ -1,6 +1,7 @@
 /*
  * Case1, search DB via active_tree_region table,
  */
+const SqlValues = require("./SqlValues");
 
 class SQLCase1{
 
@@ -30,18 +31,16 @@ class SQLCase1{
     return result;
   }
 
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.isFilteringByUserId){
-      result += "AND planter_id = " + this.userId + " ";
-    }
-    if(this.treeIds && this.treeIds.length > 0){
-      result += "AND tree_region.tree_id IN(" + this.treeIds.join(",") + ") ";
+      result += "AND planter_id = " + values.add(this.userId) + " ";
     }
 		if(this.wallet) {
-			result += "AND wallet.wallet.name = '" + this.wallet + "'"
+			result += "AND wallet.wallet.name = " + values.add(this.wallet) + " ";
 		}
     if(this.mapName){
+      const mapName = values.add(this.mapName);
       result += `
         AND tree_region.tree_id IN(
           select distinct * from ( 
@@ -50,7 +49,7 @@ class SQLCase1{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -61,7 +60,7 @@ class SQLCase1{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -69,7 +68,7 @@ class SQLCase1{
 
           UNION ALL
               select id from trees where planting_organization_id = (
-                  select id from entity where map_name = '${this.mapName}'
+                  select id from entity where map_name = ${mapName}
               )
           ) t1
         )
@@ -93,10 +92,10 @@ class SQLCase1{
     this.bounds = bounds;
   }
 
-  getBoundingBoxQuery(){
+  getBoundingBoxQuery(values){
     let result = "";
     if (this.bounds) {
-      result += ' AND centroid && ST_MakeEnvelope(' + this.bounds + ', 4326) \n';
+      result += ' AND centroid && ST_MakeEnvelope(' + values.addBounds(this.bounds) + ', 4326) \n';
     }
     return result;
   }
@@ -106,7 +105,7 @@ class SQLCase1{
   }
 
   getQuery(){
-    //TODO check the conflict case, like: can not set userid and treeIds at the same time
+    const values = new SqlValues([this.getZoomLevel()]);
     const query = {
       text: `
       /* sql case1 */
@@ -117,10 +116,10 @@ class SQLCase1{
       FROM active_tree_region tree_region
       ${this.getJoin()}
       WHERE zoom_level = $1
-      ${this.getFilter()}
-      ${this.getBoundingBoxQuery()}
+      ${this.getFilter(values)}
+      ${this.getBoundingBoxQuery(values)}
       GROUP BY region_id, centroid, type_id`,
-      values: [this.getZoomLevel()]
+      values: values.values,
     };
     return query;
   }

@@ -1,18 +1,21 @@
 const SQLCase2 = require("./SQLCase2");
+const SQLCase1Timeline = require("./SQLCase1Timeline");
+const SqlValues = require("./SqlValues");
 
 class SQLCase2Timeline extends SQLCase2{
   
 
   addTimeline(timeline){
+    SQLCase1Timeline.checkTimeline(timeline);
     this.timeline = timeline;
   }
 
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.timeline){
-      const [_, begin,end] = this.timeline.match(/(.*)_(.*)/);
+      const [, begin, end] = this.timeline.match(/^(.*)_(.*)$/);
       result += `
-        AND trees.time_created > '${begin}' AND trees.time_created < '${end}'
+        AND trees.time_created > ${values.add(begin)} AND trees.time_created < ${values.add(end)}
       `;
     }
     return result;
@@ -22,21 +25,22 @@ class SQLCase2Timeline extends SQLCase2{
     this.bounds = bounds;
   }
 
-  getBoundingBoxQuery(){
+  getBoundingBoxQuery(values){
     let result = "";
     if (this.bounds) {
-      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + this.bounds + ', 4326) ';
+      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + values.addBounds(this.bounds) + ', 4326) ';
     }
     return result;
   }
 
   getJoin(){
-    let result = "";
+    const result = "";
     return result;
   }
 
   getQuery(){
-    let sql = `
+    const values = new SqlValues();
+    const sql = `
       /* sql case2 */
       SELECT /* DISTINCT ON(trees.id) */
       'point' AS type,
@@ -44,15 +48,15 @@ class SQLCase2Timeline extends SQLCase2{
       FROM trees 
       ${this.getJoin()}
       WHERE active = true 
-      ${this.getBoundingBoxQuery()}
-      ${this.getFilter()}
+      ${this.getBoundingBoxQuery(values)}
+      ${this.getFilter(values)}
     ` 
     ;
     console.log(sql);
 
     const query = {
       text: sql,
-      values: [],
+      values: values.values,
     };
     return query;
   }

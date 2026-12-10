@@ -7,6 +7,7 @@ const Map = require('./models/Map');
 const Tree = require("./models/Tree");
 const helper = require("./routeUtils");
 const { publicTree } = require("./publicFields");
+const { checkTreesQuery, checkTreeQuery } = require("./requestChecks");
 
 Sentry.init({ dsn: null });
 const cache = expressLru({
@@ -36,6 +37,7 @@ if (process.env.NODE_ENV === 'dev') {
 
 //app.get(/(\/api\/web)?\/trees/, function (req, res) {
 app.get("/trees", cache, helper.handlerWrapper(async function (req, res) {
+  checkTreesQuery(req.query);
   const map = new Map();
   const beginTime = Date.now();
   await map.init(req.query);
@@ -57,7 +59,14 @@ app.use("/entities", entity);
 const nearest = require("./api/nearest");
 app.use("/nearest", nearest);
 
-app.get("/tree", async function (req, res) {
+app.get("/tree", async function (req, res, next) {
+  try {
+    checkTreeQuery(req.query);
+  } catch (error) {
+    // A value of a wrong type: 422 (helper.errorHandler).
+    next(error);
+    return;
+  }
   try {
     console.log('get tree')
     const tree = new Tree();
@@ -80,6 +89,11 @@ app.get("/tree", async function (req, res) {
       return;
     }
 
+    if (!treeDetail) {
+      // No active tree matches.
+      res.status(404).json({ message: "tree not found" });
+      return;
+    }
     res.status(200).json(publicTree(treeDetail));
 
   } catch (error) {

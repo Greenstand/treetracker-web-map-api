@@ -1,4 +1,5 @@
 const SQLCase3 = require("./SQLCase3");
+const SqlValues = require("./SqlValues");
 
 class SQLCase3Timeline extends SQLCase3{
 
@@ -8,7 +9,7 @@ class SQLCase3Timeline extends SQLCase3{
   }
 
   static checkTimeline(timeline){
-    if(!timeline.match(/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}/)){
+    if(!/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(timeline)){
       throw Error("Wrong timeline:" + timeline);
     }
   }
@@ -20,7 +21,7 @@ class SQLCase3Timeline extends SQLCase3{
 
   /* overwrite getJoin totally */
   getJoin(){
-    let result = "";
+    const result = "";
     //disable parent getJoin, so, just do my job
     //no need to join it anymore
 //    result += super.getJoin();
@@ -31,12 +32,12 @@ class SQLCase3Timeline extends SQLCase3{
   }
   
   /*the getFilter */
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.timeline){
-      const [_, begin,end] = this.timeline.match(/(.*)_(.*)/);
+      const [, begin, end] = this.timeline.match(/^(.*)_(.*)$/);
       result += `
-        AND trees.time_created > '${begin}' AND trees.time_created < '${end}'
+        AND trees.time_created > ${values.add(begin)} AND trees.time_created < ${values.add(end)}
       `;
     }
     return result;
@@ -44,6 +45,7 @@ class SQLCase3Timeline extends SQLCase3{
 
   getQuery(){
     console.log('case 3 timline');
+    const values = new SqlValues([this.getClusterRadius()]);
     const query = {
       text: `
         /* case3 timelinej*/
@@ -55,11 +57,11 @@ class SQLCase3Timeline extends SQLCase3{
         FROM   trees 
         ${this.getJoin()}
         WHERE  active = true 
-        ${this.getBoundingBoxQuery()} 
-        ${this.getFilter()} 
-        ${this.getJoinCriteria()}  
+        ${this.getBoundingBoxQuery(values)} 
+        ${this.getFilter(values)} 
+        ${this.getJoinCriteria(values)}  
         ) clusters`,
-      values: [this.getClusterRadius()]
+      values: values.values,
     };
     return query;
   }
