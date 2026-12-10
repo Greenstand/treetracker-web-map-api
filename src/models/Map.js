@@ -38,17 +38,14 @@ class Map{
     }else if(this.tree_name){
       this.sql = new SQLCase2();
       this.sql.addTreeNameFilter(this.tree_name);
-    }else if(this.capture_id){
-      this.sql = new SQLCase2();
-      this.sql.addUUIDFilter(this.capture_id);
     }else if(this.userid){
       /*
        * User map mode
        */
       //count the trees amount first
       const result = await this.pool.query({
-        text: `select count(*) as count from trees where planter_id = ${this.userid}`,
-        values:[]
+        text: "select count(*) as count from trees where planter_id = $1",
+        values: [this.userid],
       });
       const treeCount = result.rows[0].count;
       parseInt(treeCount);
@@ -84,9 +81,9 @@ class Map{
 				 SELECT count(wallet.token.id)
 				 FROM wallet."token"
 				 INNER JOIN wallet.wallet ON wallet.wallet.id = wallet.token.wallet_id
-				 WHERE wallet.wallet.name = '${this.wallet}'
+				 WHERE wallet.wallet.name = $1
 				 `,
-				values:[]
+				values: [this.wallet],
 			});
 			const treeCount = result.rows[0].count;
 			parseInt(treeCount);
@@ -156,7 +153,7 @@ class Map{
         this.sql = new SQLCase2();
         this.sql.addFilterByMapName(this.mapName);
         this.sql.setBounds(this.bounds);
-      } else if ([12, 13, 14, 15].includes(this.zoomLevel) && this.mapName != 'freetown') {
+      } else if ([12, 13, 14, 15].includes(this.zoomLevel) && this.mapName !== 'freetown') {
         this.sql = new SQLCase3();
         this.sql.setClusterRadius(this.clusterRadius);
         this.sql.addFilterByMapName(this.mapName);

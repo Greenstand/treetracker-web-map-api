@@ -1,4 +1,5 @@
 const { TREE_COLUMNS } = require("../../publicFields");
+const SqlValues = require("./SqlValues");
 
 // The public columns of a tree, the first letter of the family name, and the
 // joined public fields (publicFields.js).
@@ -11,6 +12,16 @@ const SELECT_LIST = [
   "token.id::text AS token_uuid",
   "wallet.name AS wallet",
 ].join(",\n          ");
+
+// The token of the tree. The uuid clause lets the database find the token by
+// its capture_id index (a tree by id or name); the text clause lets it find
+// the tree by its uuid index (a tree by token). Both are true for the same row.
+// The cast runs only for a uuid text in the form of capture_id::text, so a
+// tree row with another uuid text cannot fail the read.
+const TOKEN_JOIN = `LEFT JOIN wallet.token token ON token.capture_id = (
+          CASE WHEN trees.uuid ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          THEN trees.uuid::uuid END)
+          AND token.capture_id::text = trees.uuid`;
 
 class SQLTree {
 
@@ -31,6 +42,7 @@ class SQLTree {
       throw new Error("treeId or treeName or token required");
     }
 
+    const values = new SqlValues();
     const query = {
       text: `
         SELECT
@@ -41,29 +53,29 @@ class SQLTree {
         ON planter.id = trees.planter_id
         LEFT JOIN tree_species ON
           trees.species_id = tree_species.id
-        LEFT JOIN wallet.token token ON token.capture_id::text = trees.uuid
+        ${TOKEN_JOIN}
         LEFT JOIN wallet.wallet wallet ON wallet.id = token.wallet_id 
         WHERE
         true 
-        ${this.getFilter()}
+        ${this.getFilter(values)}
         AND trees.active = true
       `,
-      values: [],
+      values: values.values,
     };
     console.log("tree:", query);
     return query;
   }
 
-  getFilter() {
+  getFilter(values) {
     let filter = "";
     if (this.treeId) {
-      filter += `AND trees.id = ${this.treeId}`;
+      filter += `AND trees.id = ${values.add(this.treeId)}\n`;
     }
     if (this.treeName) {
-      filter += `AND trees.name = '${this.treeName}'`;
+      filter += `AND trees.name = ${values.add(this.treeName)}\n`;
     }
     if (this.token) {
-      filter += `AND token.id = '${this.token}'`;
+      filter += `AND token.id = ${values.add(this.token)}\n`;
     }
     return filter;
   }
@@ -87,7 +99,7 @@ class SQLTree {
         ON planter.id = trees.planter_id
         LEFT JOIN tree_species ON
           trees.species_id = tree_species.id
-        LEFT JOIN wallet.token token ON token.capture_id::text = trees.uuid
+        ${TOKEN_JOIN}
         LEFT JOIN wallet.wallet wallet ON wallet.id = token.wallet_id 
         WHERE
           trees.uuid = $1 AND trees.active = true

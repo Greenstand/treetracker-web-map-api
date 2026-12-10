@@ -1,23 +1,16 @@
 /*
  * Case6, to search cluster for next zoom target
  */
+const SqlValues = require("./SqlValues");
 
 class SQLZoomTargetCase1{
 
   constructor(){
   }
 
-  setTreeIds(treeIds){
-    this.treeIds = treeIds;
-  }
-
-
+  // A subclass can filter the trees (SQLZoomTargetCase1V2).
   getFilter(){
-    let result = "";
-    if(this.treeIds && this.treeIds.length > 0){
-      result += "AND active_tree_region.tree_id IN(" + this.treeIds.join(",") + ") ";
-    }
-    return result;
+    return "";
   }
 
   setZoomLevel(zoomLevel){
@@ -35,19 +28,18 @@ class SQLZoomTargetCase1{
     this.bounds = bounds;
   }
 
-  getBoundingBoxQuery(){
+  getBoundingBoxQuery(values){
     let result = "";
     if (this.bounds) {
-      result += ' AND region.centroid && ST_MakeEnvelope(' + this.bounds + ', 4326) ';
+      result += ' AND region.centroid && ST_MakeEnvelope(' + values.addBounds(this.bounds) + ', 4326) ';
     }
     return result;
   }
 
-  addTreesFilter(treeIds){
-    this.treeIds = treeIds;
-  }
-
   getQuery(){
+    const values = new SqlValues([this.getZoomLevel(), this.getZoomLevel() + 2]);
+    // One filter text for the 2 subqueries: its values are added one time.
+    const filter = this.getFilter(values);
     const query = {
       text: `
               /* case6 zoom target */
@@ -62,7 +54,7 @@ class SQLZoomTargetCase1{
                   SELECT region_id, zoom_level
                   FROM active_tree_region
                   WHERE zoom_level = $1
-                  ${this.getFilter()}
+                  ${filter}
                   GROUP BY region_id, zoom_level
                  ) populated_region
                 JOIN region
@@ -71,14 +63,14 @@ class SQLZoomTargetCase1{
                   SELECT region_id, zoom_level, count(active_tree_region.id) AS total, centroid
                   FROM active_tree_region
                   WHERE zoom_level = $2
-                  ${this.getFilter()}
+                  ${filter}
                   GROUP BY region_id, zoom_level, centroid
                 ) contained
                 ON ST_CONTAINS(region.geom, contained.centroid)
                 WHERE true 
-                ${this.getBoundingBoxQuery()}
+                ${this.getBoundingBoxQuery(values)}
                 ORDER BY region.id, total DESC`,
-      values: [this.getZoomLevel(), this.getZoomLevel() + 2]
+      values: values.values,
     }
     return query;
   }

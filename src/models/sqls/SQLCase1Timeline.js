@@ -8,7 +8,7 @@ class SQLCase1Timeline extends SQLCase1{
   }
 
   static checkTimeline(timeline){
-    if(!timeline.match(/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}/)){
+    if(!/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(timeline)){
       throw Error("Wrong timeline:" + timeline);
     }
   }
@@ -28,12 +28,12 @@ class SQLCase1Timeline extends SQLCase1{
     return result;
   }
 
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.timeline){
-      const [_, begin,end] = this.timeline.match(/(.*)_(.*)/);
+      const [, begin, end] = this.timeline.match(/^(.*)_(.*)$/);
       result += `
-        AND trees.time_created > '${begin}' AND trees.time_created < '${end}'
+        AND trees.time_created > ${values.add(begin)} AND trees.time_created < ${values.add(end)}
       `;
     }
     return result;

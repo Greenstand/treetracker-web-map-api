@@ -131,11 +131,11 @@ describe("/tree", () => {
     expect(response.body.last_name).toEqual(initial);
   });
 
-  it("/tree answers 500 when no active tree has the id, as before", async () => {
+  it("/tree answers 404 when no active tree has the id", async () => {
     query.mockResolvedValueOnce({rows: []});
     const response = await request(app)
       .get("/tree?tree_id=951838");
-    expect(response.statusCode).toBe(500);
+    expect(response.statusCode).toBe(404);
   });
 
   it("/tree answers no attributes of the tree", async () => {

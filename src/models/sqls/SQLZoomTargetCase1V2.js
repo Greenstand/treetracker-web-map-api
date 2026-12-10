@@ -14,14 +14,11 @@ class SQLZoomTargetCase1V2 extends SQLZoomTargetCase1{
     this.mapName = mapName;
   }
 
-  setTreeIds(){
-    throw new Error("dedicated");
-  }
 
-
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.mapName){
+      const mapName = values.add(this.mapName);
       result += `
         AND active_tree_region.tree_id IN(
           select distinct * from ( 
@@ -30,7 +27,7 @@ class SQLZoomTargetCase1V2 extends SQLZoomTargetCase1{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -41,7 +38,7 @@ class SQLZoomTargetCase1V2 extends SQLZoomTargetCase1{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -50,10 +47,6 @@ class SQLZoomTargetCase1V2 extends SQLZoomTargetCase1{
         )`;
     }
     return result;
-  }
-
-  addTreesFilter(){
-    throw new Error("dedicated");
   }
 
 }

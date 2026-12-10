@@ -1,6 +1,7 @@
 /*
  * Case3, to filter and count all stuff via trees table directly, it would be slow if the data set is huge
  */
+const SqlValues = require("./SqlValues");
 
 class SQLCase3{
 
@@ -39,15 +40,16 @@ class SQLCase3{
     this.mapName = mapName;
   }
 
-  getFilter(){
+  getFilter(values){
     let result = "";
     if(this.userid){
-      result += 'AND trees.planter_id = ' + this.userid + ' ';
+      result += 'AND trees.planter_id = ' + values.add(this.userid) + ' ';
     }
     if(this.wallet) {
-      result += "AND wallet.wallet.name = '" + this.wallet + "'"
+      result += "AND wallet.wallet.name = " + values.add(this.wallet) + " ";
     }
     if(this.mapName){
+      const mapName = values.add(this.mapName);
       result += `
         AND trees.id IN(
           select distinct * from ( 
@@ -56,7 +58,7 @@ class SQLCase3{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -67,7 +69,7 @@ class SQLCase3{
                 SELECT id FROM planter
                 JOIN (
                   SELECT entity_id FROM getEntityRelationshipChildren(
-                    (SELECT id FROM entity WHERE map_name = '${this.mapName}')
+                    (SELECT id FROM entity WHERE map_name = ${mapName})
                   )
                 ) org ON planter.organization_id = org.entity_id
               ) planter_ids
@@ -79,7 +81,7 @@ class SQLCase3{
     return result;
   }
 
-  getJoin(){
+  getJoin(values){
     let result = "";
     if(this.wallet){
       result += 'INNER JOIN wallet.token ON wallet.token.capture_id::text = trees.uuid \n';
@@ -89,15 +91,15 @@ class SQLCase3{
       result += "INNER JOIN tree_attributes ON tree_attributes.tree_id = trees.id";
     }
     if(this.token){
-      result += "INNER JOIN certificates ON trees.certificate_id = certificates.id AND certificates.token = '" + this.token + "'";
+      result += "INNER JOIN certificates ON trees.certificate_id = certificates.id AND certificates.token = " + values.add(this.token) + " ";
     }
     return result;
   }
 
-  getJoinCriteria(){
+  getJoinCriteria(values){
     let result = "";
     if(this.flavor){
-      result += "AND tree_attributes.key = 'app_flavor' AND tree_attributes.value = '" + this.flavor + "'";
+      result += "AND tree_attributes.key = 'app_flavor' AND tree_attributes.value = " + values.add(this.flavor) + " ";
     }
     return result;
   }
@@ -106,16 +108,17 @@ class SQLCase3{
     this.bounds = bounds;
   }
 
-  getBoundingBoxQuery(){
+  getBoundingBoxQuery(values){
     let result = "";
     if (this.bounds) {
-      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + this.bounds + ', 4326) ';
+      result += 'AND trees.estimated_geometric_location && ST_MakeEnvelope(' + values.addBounds(this.bounds) + ', 4326) ';
     }
     return result;
   }
 
   getQuery(){
     console.log('Calculating clusters directly');
+    const values = new SqlValues([this.getClusterRadius()]);
     const query = {
       text: `
         /* case3 */
@@ -125,13 +128,13 @@ class SQLCase3{
         FROM   (
         SELECT Unnest(St_clusterwithin(estimated_geometric_location, $1)) clustered_locations
         FROM   trees 
-        ${this.getJoin()}
+        ${this.getJoin(values)}
         WHERE  active = true 
-        ${this.getBoundingBoxQuery()} 
-        ${this.getFilter()} 
-        ${this.getJoinCriteria()}  
+        ${this.getBoundingBoxQuery(values)} 
+        ${this.getFilter(values)} 
+        ${this.getJoinCriteria(values)}  
         ) clusters`,
-      values: [this.getClusterRadius()]
+      values: values.values,
     };
     return query;
   }

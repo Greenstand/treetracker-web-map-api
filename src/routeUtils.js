@@ -28,17 +28,19 @@ exports.handlerWrapper = fn =>
     })
   }
 
+// json(), not send() with an object: the cache of /trees (express-lru)
+// replaces send() and turns an object body into a Buffer.
 exports.errorHandler = (err, req, res, next) => {
   log.warn("catch error:", err);
   if(err instanceof HttpError){
-    res.status(err.code).send({
+    res.status(err.code).json({
       code: err.code,
       message: err.message,
     });
   }else{
     // The details stay in the server log (above): an answer never carries
     // the text of an internal error.
-    res.status(500).send({
+    res.status(500).json({
       code: 500,
       message: "Unknown error",
     });
