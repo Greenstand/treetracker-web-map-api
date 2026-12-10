@@ -36,9 +36,11 @@ exports.errorHandler = (err, req, res, next) => {
       message: err.message,
     });
   }else{
+    // The details stay in the server log (above): an answer never carries
+    // the text of an internal error.
     res.status(500).send({
       code: 500,
-      message: `Unknown error (${err.message})`,
+      message: "Unknown error",
     });
   }
 };

@@ -1,10 +1,8 @@
 const SQLTree = require("./sqls/SQLTree");
 const { Pool } = require('pg');
-const log = require("loglevel");
 
 class Tree {
   constructor() {
-    log.warn("with db:", process.env.DATABASE_URL);
     this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
   }
 
@@ -18,19 +16,6 @@ class Tree {
       return undefined;
     }
     const treeObject = result.rows[0];
-    //attribute
-    {
-      const query = {
-        text: "select * from tree_attributes where tree_id = $1",
-        values: [treeId],
-      };
-      const attributes = await this.pool.query(query);
-      const attributeJson = {};
-      for (const r of attributes.rows) {
-        attributeJson[r.key] = r.value;
-      }
-      treeObject.attributes = attributeJson;
-    }
     return treeObject;
   }
 
@@ -44,20 +29,6 @@ class Tree {
       return undefined;
     }
     const treeObject = result.rows[0];
-    //attribute
-    {
-      const query = {
-        text: "select * from tree_attributes where tree_id = $1",
-        values: [treeObject.id],
-      };
-      console.log(query)
-      const attributes = await this.pool.query(query);
-      const attributeJson = {};
-      for (const r of attributes.rows) {
-        attributeJson[r.key] = r.value;
-      }
-      treeObject.attributes = attributeJson;
-    }
     return treeObject;
   }
 
@@ -71,19 +42,6 @@ class Tree {
       return undefined;
     }
     const treeObject = result.rows[0];
-    //attribute
-    {
-      const query = {
-        text: "select * from tree_attributes where tree_id = $1",
-        values: [treeObject.id],
-      };
-      const attributes = await this.pool.query(query);
-      const attributeJson = {};
-      for (const r of attributes.rows) {
-        attributeJson[r.key] = r.value;
-      }
-      treeObject.attributes = attributeJson;
-    }
     return treeObject;
   }
 
@@ -97,20 +55,6 @@ class Tree {
       return undefined;
     }
     const treeObject = result.rows[0];
-    //attribute
-    {
-      const query = {
-        text: "select * from tree_attributes where tree_id = $1",
-        values: [treeObject.id],
-      };
-      console.log(query)
-      const attributes = await this.pool.query(query);
-      const attributeJson = {};
-      for (const r of attributes.rows) {
-        attributeJson[r.key] = r.value;
-      }
-      treeObject.attributes = attributeJson;
-    }
     return treeObject;
   }
 
