@@ -45,7 +45,7 @@ describe("/trees", () => {
     ["token 2 times", "token=a&token=b&zoom_level=10"],
   ])("%s gives 422 and sends no statement", async (_, parameters) => {
     const response = await request(app).get(`/trees?${parameters}`);
-    expect(response.statusCode).toBe(423);
+    expect(response.statusCode).toBe(422);
     expect(response.body).toEqual({code: 422, message: expect.any(String)});
     expect(query).not.toHaveBeenCalled();
   });
