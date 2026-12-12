@@ -1,0 +1,12 @@
+# The image installs its own packages with npm ci. A local node_modules folder
+# would replace them.
+node_modules
+# Not needed at run time.
+.git
+# Local settings and secrets stay out of the image (the same files that
+# .gitignore keeps out of the repository).
+.env
+.env.*
+!.env.example
+config/config.js
+src/config/config.js
