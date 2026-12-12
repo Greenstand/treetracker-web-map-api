@@ -105,9 +105,14 @@ To set up your environment for BackEnd development, follow the steps below:
 
 We use Jest to build tests.
 
-1. To test server
+1. To run the tests and watch for changes, in the root folder of the repository:
 ```
-cd server
 npm test
 ```
+2. To run the tests one time, as CI does:
+```
+npm run test:ci
+```
+
+Each pull request runs ESLint and the tests in CI. [CONTRIBUTING.md](CONTRIBUTING.md) explains the checks and how to run them in the Docker image.
 
