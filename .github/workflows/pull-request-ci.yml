@@ -1,0 +1,77 @@
+# The checks of each pull request and of the branch master: ESLint and the
+# Jest tests, in the image that the Dockerfile builds, and the final job
+# "CI passed". CONTRIBUTING.md explains each check.
+name: CI checks
+
+on:
+  pull_request:
+    branches:
+      - master
+  # The same checks after each merge, so that a defect on master gives a red
+  # run. GitHub starts no run for a commit with a skip instruction (the
+  # release commit).
+  push:
+    branches:
+      - master
+  # By hand, in the Actions tab or with
+  # "gh workflow run pull-request-ci.yml --ref master".
+  workflow_dispatch:
+
+# read-only token: the checks only read the repository
+permissions:
+  contents: read
+
+# A new run for a pull request stops the older run of the same pull request.
+# A run on master has no pull request number. It gets its own group, so each
+# commit on master keeps its result.
+concurrency:
+  group: ci-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # The checks run in the image that ships: the same Node.js version, the same
+  # npm ci and the same files as in production.
+  image-checks:
+    name: Lint and unit tests in the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # https://github.com/actions/checkout
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag web-map-api:ci .
+
+      - name: Run ESLint
+        run: docker run --rm --network none web-map-api:ci npm run lint
+
+      # No network: no unit test may read a database or an outside service.
+      - name: Run the unit tests
+        run: docker run --rm --network none web-map-api:ci npm run test:ci
+
+  # One check that a branch rule can require. It fails when a job above
+  # fails, is cancelled or is skipped.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs:
+      - image-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check the results of the jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: ${RESULTS}"
+          for result in ${RESULTS}; do
+            if [ "${result}" != "success" ]; then
+              echo "::error::A check did not pass: ${result}"
+              exit 1
+            fi
+          done
