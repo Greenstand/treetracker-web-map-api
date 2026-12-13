@@ -27,7 +27,7 @@ class SQLCase4{
           /* case4 */
           SELECT 'cluster' as type,
             St_asgeojson(location) centroid, count
-          FROM clusterz
+          FROM clusters
           WHERE zoom_level = 14 
           ${this.getBoundingBoxQuery(values)}
         `,
