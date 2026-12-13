@@ -113,6 +113,11 @@ npm test
 ```
 npm run test:ci
 ```
+3. To run the end-to-end tests against a real database (needs Docker):
+```
+docker build --tag web-map-api:ci .
+bash e2e/run.sh web-map-api:ci
+```
 
 Each pull request runs ESLint and the tests in CI. [CONTRIBUTING.md](CONTRIBUTING.md) explains the checks and how to run them in the Docker image.
 
